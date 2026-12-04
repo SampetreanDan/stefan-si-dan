@@ -498,6 +498,73 @@
     color:var(--accent-deep); padding:14px 4px 18px;
   }
 
+  .xmas-wrap{
+    position:relative; overflow:hidden; border-radius:10px; padding:40px 20px;
+    background:linear-gradient(160deg, #0F2A2E 0%, #1B3B3F 50%, #0F2A2E 100%);
+    min-height:360px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center;
+  }
+  .snowflake{
+    position:absolute; top:-10%; color:#fff; opacity:0.85; pointer-events:none;
+    animation:xmasFall linear infinite;
+  }
+  @keyframes xmasFall{
+    0%{ transform:translateY(0) translateX(0) rotate(0deg); }
+    100%{ transform:translateY(420px) translateX(20px) rotate(360deg); }
+  }
+  .xmas-gift{
+    font-size:4rem; cursor:pointer; background:none; border:none;
+    transition:transform .2s; filter:drop-shadow(0 6px 14px rgba(0,0,0,0.3));
+    position:relative; z-index:2;
+  }
+  .xmas-gift:hover{ transform:scale(1.1) rotate(-4deg); }
+  .xmas-hint{
+    font-family:'Special Elite', monospace; font-size:0.78rem; color:#C9E8D8;
+    margin-top:14px; position:relative; z-index:2;
+  }
+  .xmas-message-box{
+    position:relative; z-index:2; margin-top:18px; background:rgba(255,255,255,0.95);
+    border-radius:10px; padding:26px 22px; max-width:440px;
+    font-family:'Playfair Display', serif; font-style:italic; font-size:1.05rem; color:var(--accent-deep);
+    animation:stampIn .4s ease; line-height:1.7;
+  }
+  .xmas-stars{ font-size:1.3rem; margin-bottom:10px; }
+
+  .xmas-menu-grid{ display:grid; grid-template-columns:repeat(auto-fill, 150px); gap:16px; justify-content:center; margin-bottom:20px; }
+  .xmas-menu-card{
+    background:var(--paper); border:1px solid var(--lilac-line); border-radius:10px;
+    padding:18px 10px; text-align:center; cursor:pointer; transition:transform .2s;
+    box-shadow:0 8px 18px var(--cream-shadow);
+  }
+  .xmas-menu-card:hover{ transform:translateY(-4px); }
+  .xmas-menu-icon{ font-size:1.8rem; margin-bottom:8px; }
+  .xmas-menu-title{ font-family:'Special Elite', monospace; font-size:0.78rem; color:var(--accent-deep); }
+  .xmas-menu-desc{ font-size:0.72rem; opacity:0.7; margin-top:4px; }
+
+  .tree-header{ text-align:center; font-size:3.5rem; margin-bottom:10px; }
+  .ornament-pill{
+    background:var(--paper-dark); border:1px solid var(--lilac-line); border-radius:999px;
+    padding:10px 16px; margin-bottom:8px; font-size:0.9rem;
+  }
+
+  .advent-grid{ display:grid; grid-template-columns:repeat(auto-fill, 64px); gap:10px; justify-content:center; }
+  .advent-door{
+    width:64px; height:64px; background:var(--paper-dark); border:1px solid var(--lilac-line);
+    border-radius:8px; display:flex; align-items:center; justify-content:center;
+    font-family:'Special Elite', monospace; font-size:1.2rem; cursor:pointer; position:relative;
+  }
+  .advent-door.opened{ background:var(--accent); color:var(--paper); }
+
+  .lesson-entry{
+    background:var(--paper); border:1px solid var(--lilac-line); border-radius:10px;
+    padding:18px 20px; margin-bottom:16px; box-shadow:0 8px 18px var(--cream-shadow);
+  }
+  .lesson-label{
+    font-family:'Special Elite', monospace; font-size:0.7rem; color:var(--accent);
+    text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;
+  }
+  .lesson-text{ font-size:0.92rem; line-height:1.55; margin-bottom:12px; }
+
 .journal-entry{
     background:var(--paper-dark); border-left:3px solid var(--accent); border-radius:4px;
     padding:12px 16px; margin-bottom:10px; font-size:0.92rem;
@@ -1038,6 +1105,100 @@ async function saveGameCover(gameId, url){
   await db.collection('site').doc('gameCovers').set({ [gameId]: url }, { merge:true });
 }
 
+const DEFAULT_CHRISTMAS_MESSAGE = "Știu că în noiembrie am avut zile mai grele, ne-am certat mai mult decât ne-ar fi plăcut — dar am trecut peste, exact cum trecem peste orice, împreună. De Crăciun, vreau doar să știi că te iubesc, că distanța asta are un sfârșit, și că cel mai frumos cadou pentru mine ești tu. Crăciun fericit, iubitule 🎄💜";
+async function loadChristmas(){
+  const doc = await db.collection('site').doc('christmas').get();
+  return doc.exists ? doc.data() : null;
+}
+async function saveChristmas(message){
+  await db.collection('site').doc('christmas').set({ message });
+}
+
+async function loadTreeOrnaments(){
+  const snapshot = await db.collection('christmasTree').get();
+  const list = snapshot.docs.map(d=>({ id:d.id, ...d.data() }));
+  list.sort((a,b)=>a.timestamp - b.timestamp);
+  return list;
+}
+async function addTreeOrnament(text){
+  await db.collection('christmasTree').add({ text, timestamp: Date.now() });
+}
+async function deleteTreeOrnament(id){
+  await db.collection('christmasTree').doc(id).delete();
+}
+
+async function loadRecipe(){
+  const doc = await db.collection('site').doc('christmasRecipe').get();
+  return doc.exists ? doc.data() : null;
+}
+async function saveRecipe(data){
+  await db.collection('site').doc('christmasRecipe').set(data);
+}
+
+const DEFAULT_RECONCILE_OPTIONS = ['Gătim ceva bun împreună','Ne uităm la un film prost, de dragul lui','O plimbare scurtă, să ne limpezim gândurile','O îmbrățișare lungă, fără cuvinte','Scriem ce simțim, pe hârtie','Ne cerem scuze, simplu și clar'];
+async function loadReconcileOptions(){
+  const doc = await db.collection('site').doc('reconcileWheel').get();
+  return doc.exists ? (doc.data().options || null) : null;
+}
+async function saveReconcileOptions(options){
+  await db.collection('site').doc('reconcileWheel').set({ options });
+}
+
+async function loadFirstHome(){
+  const doc = await db.collection('site').doc('firstHome').get();
+  return doc.exists ? doc.data() : null;
+}
+async function saveFirstHome(data){
+  await db.collection('site').doc('firstHome').set(data, { merge:true });
+}
+
+const ADVENT_DOOR_COUNT = 12;
+async function loadAdvent(){
+  const doc = await db.collection('site').doc('advent').get();
+  return doc.exists ? doc.data() : null;
+}
+async function saveAdvent(data){
+  await db.collection('site').doc('advent').set(data);
+}
+
+async function loadFunnyArguments(){
+  const snapshot = await db.collection('christmasFunny').get();
+  const list = snapshot.docs.map(d=>({ id:d.id, ...d.data() }));
+  list.sort((a,b)=>a.timestamp - b.timestamp);
+  return list;
+}
+async function addFunnyArgument(text){
+  await db.collection('christmasFunny').add({ text, timestamp: Date.now() });
+}
+async function deleteFunnyArgument(id){
+  await db.collection('christmasFunny').doc(id).delete();
+}
+
+async function loadChristmasLetters(){
+  const snapshot = await db.collection('christmasLetters').get();
+  const list = snapshot.docs.map(d=>({ id:d.id, ...d.data() }));
+  list.sort((a,b)=>a.timestamp - b.timestamp);
+  return list;
+}
+async function addChristmasLetter(author, message, unlockDate){
+  await db.collection('christmasLetters').add({ author, message, unlockDate, timestamp: Date.now() });
+}
+async function deleteChristmasLetter(id){
+  await db.collection('christmasLetters').doc(id).delete();
+}
+
+async function loadLessons(){
+  const snapshot = await db.collection('christmasLessons').get();
+  const list = snapshot.docs.map(d=>({ id:d.id, ...d.data() }));
+  list.sort((a,b)=>b.timestamp - a.timestamp);
+  return list;
+}
+async function addLesson(reason, lesson, commitment){
+  await db.collection('christmasLessons').add({ reason, lesson, commitment, timestamp: Date.now() });
+}
+async function deleteLesson(id){
+  await db.collection('christmasLessons').doc(id).delete();
+}
 function extractYouTubeId(url){
   const match = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
   return match ? match[1] : null;
@@ -1682,7 +1843,8 @@ const gamesList = [
   { id:'journal', icon:'📖', title:'un mic jurnal ', desc:'in care sa mai scriem fiecare ce vrem' },
 { id:'gallery', icon:'🎨', title:'aici se salveaza tot ce desenam', desc:'sa nu le pierdem' },
   { id:'clock', icon:'🕐', title:'cat e ceasul la tine?', desc:'ca sa stim cand sa ne sunam' },
-  { id:'weather', icon:'🌦️', title:'cum e vremea la tine?', desc:'ploua sau e soare?' }
+  { id:'weather', icon:'🌦️', title:'cum e vremea la tine?', desc:'ploua sau e soare?' },
+  { id:'craciun', icon:'🎄', title:'de craciun', desc:'tot ce avem nevoie de sarbatori' }
 ];
 
 function viewJocuriMenu(){
@@ -1740,9 +1902,10 @@ const GAME_BODIES = {
   journal: `<div id="journalContent"><p class="empty-note">Se încarcă...</p></div>`,
   gallery: `<div id="drawingGalleryContent"><p class="empty-note">Se încarcă...</p></div>`,
   clock: `<div id="clockContent"><p class="empty-note">Se încarcă...</p></div>`,
-  weather: `<div id="weatherContent"><p class="empty-note">Se încarcă...</p></div>`
+  weather: `<div id="weatherContent"><p class="empty-note">Se încarcă...</p></div>`,
+  craciun: `<div id="christmasContent"><p class="empty-note">Se încarcă...</p></div>`
 };
-
+  
 function viewGameDetail(gameId){
   const game = gamesList.find(g=>g.id===gameId);
   if(!game) return '<p>Jocul nu a fost găsit.</p>';
@@ -2447,13 +2610,513 @@ async function initClock(){
   window._clockInterval = setInterval(update, 1000);
 }
 
+async function initChristmas(){
+  const contentDiv = document.getElementById('christmasContent');
+  if(!contentDiv) return;
+
+  const sections = [
+    { id:'gift', icon:'🎁', title:'Cadoul nostru', desc:'un mesaj de Crăciun' },
+    { id:'tree', icon:'🎄', title:'Bradul nostru', desc:'amintiri bune din an' },
+    { id:'recipe', icon:'🍲', title:'Rețeta casei', desc:'ce gătim de Crăciun' },
+    { id:'wheel', icon:'💜', title:'Roata împăcării', desc:'cum ne împăcăm' },
+    { id:'home', icon:'🏠', title:'Prima Crăciun acasă', desc:'în casa noastră' },
+    { id:'advent', icon:'📅', title:'Calendar de advent', desc:'o ușiță pe zi' },
+    { id:'funny', icon:'📝', title:'Certurile anului', desc:'cu umor' },
+    { id:'letters', icon:'💌', title:'Scrisori sigilate', desc:'pentru Crăciun' },
+    { id:'lessons', icon:'💭', title:'Ce am învățat', desc:'din certurile noastre' }
+  ];
+
+  function snowflakesHTML(){
+    let html = '';
+    for(let i=0; i<16; i++){
+      const left = Math.random()*100;
+      const duration = 6 + Math.random()*8;
+      const delay = Math.random()*8;
+      html += `<span class="snowflake" style="left:${left}%; animation-duration:${duration}s; animation-delay:-${delay}s;">❅</span>`;
+    }
+    return html;
+  }
+
+  function renderMenu(){
+    contentDiv.innerHTML = `
+      <div class="xmas-menu-grid">
+        ${sections.map(s=>`
+          <div class="xmas-menu-card" data-section="${s.id}">
+            <div class="xmas-menu-icon">${s.icon}</div>
+            <div class="xmas-menu-title">${s.title}</div>
+            <div class="xmas-menu-desc">${s.desc}</div>
+          </div>`).join('')}
+      </div>
+    `;
+    document.querySelectorAll('.xmas-menu-card').forEach(card=>{
+      card.addEventListener('click', ()=> openSection(card.dataset.section));
+    });
+  }
+
+  function backBtn(){
+    return `<button class="back-link" id="xmasBackBtn" style="background:none; border:none; cursor:pointer;">← înapoi la Crăciun</button>`;
+  }
+
+  async function openSection(id){
+    if(id === 'gift') return renderGift();
+    if(id === 'tree') return renderTree();
+    if(id === 'recipe') return renderRecipe();
+    if(id === 'wheel') return renderWheel();
+    if(id === 'home') return renderHome();
+    if(id === 'advent') return renderAdvent();
+    if(id === 'funny') return renderFunny();
+    if(id === 'letters') return renderLetters();
+    if(id === 'lessons') return renderLessons();
+  }
+
+  /* ===== 1. CADOUL ===== */
+  async function renderGift(){
+    const stored = await loadChristmas();
+    const message = stored ? stored.message : DEFAULT_CHRISTMAS_MESSAGE;
+    contentDiv.innerHTML = `
+      ${backBtn()}
+      <div class="xmas-wrap">
+        ${snowflakesHTML()}
+        <button class="xmas-gift" id="xmasGiftBtn">🎁</button>
+        <div class="xmas-hint" id="xmasHint">dă click pe cadou</div>
+        <div id="xmasMessageArea"></div>
+      </div>
+      <div class="puzzle-actions">
+        <button class="hero-edit-btn" id="xmasEditBtn" style="background:var(--paper-dark); color:var(--ink);">✏️ editează mesajul</button>
+      </div>
+    `;
+    document.getElementById('xmasBackBtn').addEventListener('click', renderMenu);
+    document.getElementById('xmasGiftBtn').addEventListener('click', ()=>{
+      document.getElementById('xmasHint').style.display = 'none';
+      document.getElementById('xmasGiftBtn').style.display = 'none';
+      document.getElementById('xmasMessageArea').innerHTML = `<div class="xmas-message-box"><div class="xmas-stars">✨🎄✨</div>${message}</div>`;
+    });
+    document.getElementById('xmasEditBtn').addEventListener('click', ()=> renderGiftEdit(message));
+  }
+  function renderGiftEdit(message){
+    contentDiv.innerHTML = `
+      <form class="puzzle-setup-form" id="xmasEditForm">
+        <span class="empty-note">Scrie mesajul vostru de Crăciun</span>
+        <textarea id="xmasMessageInput" rows="6" required
+          style="font-family:'Poppins', sans-serif; border:1.5px solid var(--lilac-line); border-radius:6px; padding:10px; font-size:0.9rem; background:var(--paper-dark);">${message}</textarea>
+        <div style="display:flex; gap:10px;">
+          <button type="submit" class="hero-edit-btn" style="background:var(--accent); color:var(--paper); border:none;">Salvează</button>
+          <button type="button" id="xmasCancelBtn" class="hero-edit-btn" style="background:var(--paper-dark); color:var(--ink);">Renunță</button>
+        </div>
+        <div class="upload-status" id="xmasEditStatus"></div>
+      </form>
+    `;
+    document.getElementById('xmasCancelBtn').addEventListener('click', renderGift);
+    document.getElementById('xmasEditForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const newMessage = document.getElementById('xmasMessageInput').value.trim();
+      const statusEl = document.getElementById('xmasEditStatus');
+      if(!newMessage) return;
+      statusEl.textContent = 'Se salvează...';
+      try{ await saveChristmas(newMessage); renderGift(); }
+      catch(err){ statusEl.textContent = 'Eroare: ' + err.message; }
+    });
+  }
+
+  /* ===== 2. BRADUL ===== */
+  async function renderTree(){
+    const ornaments = await loadTreeOrnaments();
+    contentDiv.innerHTML = `
+      ${backBtn()}
+      <div class="tree-header">🎄</div>
+      <p class="empty-note" style="text-align:center; margin-bottom:16px;">fiecare glob e o amintire bună din anul ăsta</p>
+      <div id="ornamentList">
+        ${ornaments.length ? ornaments.map(o=>`
+          <div class="ornament-pill">
+            🔮 ${o.text}
+            <button class="delete-btn" data-id="${o.id}" style="float:right;">🗑️</button>
+          </div>`).join('') : '<p class="empty-note" style="text-align:center;">Niciun glob încă — adaugă primul mai jos.</p>'}
+      </div>
+      <form class="upload-photo-form" id="ornamentForm" style="margin-top:16px;">
+        <input type="text" id="ornamentInput" placeholder="O amintire bună din anul ăsta" required>
+        <button type="submit">Adaugă globul</button>
+      </form>
+    `;
+    document.getElementById('xmasBackBtn').addEventListener('click', renderMenu);
+    document.querySelectorAll('#ornamentList .delete-btn').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{ await deleteTreeOrnament(btn.dataset.id); renderTree(); });
+    });
+    document.getElementById('ornamentForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const input = document.getElementById('ornamentInput');
+      if(!input.value.trim()) return;
+      await addTreeOrnament(input.value.trim());
+      input.value = '';
+      renderTree();
+    });
+  }
+
+  /* ===== 3. REȚETA ===== */
+  async function renderRecipe(){
+    const stored = await loadRecipe();
+    contentDiv.innerHTML = `
+      ${backBtn()}
+      <form class="puzzle-setup-form" id="recipeForm">
+        <span class="empty-note">Rețeta oficială a casei voastre, de Crăciun</span>
+        <input type="text" id="recipeTitle" placeholder="Numele rețetei" value="${stored ? (stored.title||'').replace(/"/g,'&quot;') : ''}"
+          style="font-family:'Playfair Display', serif; font-size:1.1rem; padding:10px; border-radius:6px; border:1.5px solid var(--lilac-line);">
+        <textarea id="recipeIngredients" rows="4" placeholder="Ingredientele"
+          style="font-family:'Poppins', sans-serif; border:1.5px solid var(--lilac-line); border-radius:6px; padding:10px; font-size:0.9rem; background:var(--paper-dark);">${stored ? (stored.ingredients||'') : ''}</textarea>
+        <textarea id="recipeSteps" rows="6" placeholder="Pașii"
+          style="font-family:'Poppins', sans-serif; border:1.5px solid var(--lilac-line); border-radius:6px; padding:10px; font-size:0.9rem; background:var(--paper-dark);">${stored ? (stored.steps||'') : ''}</textarea>
+        <button type="submit" class="hero-edit-btn" style="background:var(--accent); color:var(--paper); border:none; align-self:flex-start;">Salvează rețeta</button>
+        <div class="upload-status" id="recipeStatus"></div>
+      </form>
+    `;
+    document.getElementById('xmasBackBtn').addEventListener('click', renderMenu);
+    document.getElementById('recipeForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const title = document.getElementById('recipeTitle').value.trim();
+      const ingredients = document.getElementById('recipeIngredients').value.trim();
+      const steps = document.getElementById('recipeSteps').value.trim();
+      const statusEl = document.getElementById('recipeStatus');
+      statusEl.textContent = 'Se salvează...';
+      try{ await saveRecipe({ title, ingredients, steps }); statusEl.textContent = 'Salvat! 💜'; }
+      catch(err){ statusEl.textContent = 'Eroare: ' + err.message; }
+    });
+  }
+
+  /* ===== 4. ROATA ÎMPĂCĂRII ===== */
+  async function renderWheel(){
+    contentDiv.innerHTML = `
+      ${backBtn()}
+      <div class="wheel-wrap">
+        <div class="wheel-frame">
+          <div class="wheel-pointer"></div>
+          <svg class="wheel" id="reconcileSvg" viewBox="0 0 200 200"></svg>
+        </div>
+        <button class="spin-btn" id="reconcileSpinBtn">Învârte roata</button>
+        <div class="wheel-result" id="reconcileResult"></div>
+        <button class="hero-edit-btn" id="reconcileEditBtn" style="background:var(--paper-dark); color:var(--ink);">✏️ editează opțiunile</button>
+      </div>
+    `;
+    document.getElementById('xmasBackBtn').addEventListener('click', renderMenu);
+    const stored = await loadReconcileOptions();
+    buildReconcileWheel(stored && stored.length ? stored : DEFAULT_RECONCILE_OPTIONS);
+    document.getElementById('reconcileEditBtn').addEventListener('click', ()=> renderWheelEdit(stored && stored.length ? stored : DEFAULT_RECONCILE_OPTIONS));
+  }
+  function buildReconcileWheel(options){
+    const colors = ['#7C5CBF','#5B3E96','#C9A0D8','#8B6BB5','#B99BD8','#4E3A73','#E8A6D0','#3F7873'];
+    const svg = document.getElementById('reconcileSvg');
+    const segAngle = 360 / options.length;
+    function polar(cx,cy,r,deg){ const a=(deg-90)*Math.PI/180; return {x:cx+r*Math.cos(a), y:cy+r*Math.sin(a)}; }
+    function arc(cx,cy,r,s,e){ const start=polar(cx,cy,r,e), end=polar(cx,cy,r,s); const large=e-s<=180?"0":"1"; return `M ${cx} ${cy} L ${start.x} ${start.y} A ${r} ${r} 0 ${large} 0 ${end.x} ${end.y} Z`; }
+    options.forEach((opt,i)=>{
+      const start=i*segAngle, end=start+segAngle;
+      const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+      path.setAttribute('d', arc(100,100,98,start,end));
+      path.setAttribute('fill', colors[i%colors.length]);
+      svg.appendChild(path);
+      const mid=start+segAngle/2, pos=polar(100,100,62,mid);
+      const text=document.createElementNS('http://www.w3.org/2000/svg','text');
+      text.setAttribute('x',pos.x); text.setAttribute('y',pos.y);
+      text.setAttribute('fill','#F5F1FB'); text.setAttribute('font-size','7');
+      text.setAttribute('font-family','Poppins, sans-serif'); text.setAttribute('text-anchor','middle');
+      text.setAttribute('transform', `rotate(${mid}, ${pos.x}, ${pos.y})`);
+      const words=opt.split(' '); let line='', lines=[];
+      words.forEach(w=>{ if((line+w).length>14){lines.push(line); line=w+' ';} else line+=w+' '; });
+      lines.push(line);
+      lines.forEach((l,idx)=>{
+        const tspan=document.createElementNS('http://www.w3.org/2000/svg','tspan');
+        tspan.setAttribute('x', pos.x); tspan.setAttribute('dy', idx===0?0:8);
+        tspan.textContent=l.trim(); text.appendChild(tspan);
+      });
+      svg.appendChild(text);
+    });
+    let rotation=0;
+    document.getElementById('reconcileSpinBtn').addEventListener('click', ()=>{
+      const winner=Math.floor(Math.random()*options.length);
+      const targetMid=winner*segAngle+segAngle/2;
+      rotation += 5*360 + (360-targetMid) - (rotation%360);
+      svg.style.transform=`rotate(${rotation}deg)`;
+      document.getElementById('reconcileResult').textContent='';
+      setTimeout(()=>{ document.getElementById('reconcileResult').textContent='→ '+options[winner]; }, 3600);
+    });
+  }
+  function renderWheelEdit(options){
+    contentDiv.innerHTML = `
+      ${backBtn()}
+      <form class="puzzle-setup-form" id="reconcileEditForm">
+        <span class="empty-note">Scrie o opțiune pe fiecare rând</span>
+        <textarea id="reconcileOptionsInput" rows="8" style="font-family:'Poppins', sans-serif; border:1.5px solid var(--lilac-line); border-radius:6px; padding:10px; font-size:0.9rem; background:var(--paper-dark);">${options.join('\n')}</textarea>
+        <div style="display:flex; gap:10px;">
+          <button type="submit" class="hero-edit-btn" style="background:var(--accent); color:var(--paper); border:none;">Salvează</button>
+          <button type="button" id="reconcileCancelBtn" class="hero-edit-btn" style="background:var(--paper-dark); color:var(--ink);">Renunță</button>
+        </div>
+        <div class="upload-status" id="reconcileEditStatus"></div>
+      </form>
+    `;
+    document.getElementById('xmasBackBtn').addEventListener('click', renderMenu);
+    document.getElementById('reconcileCancelBtn').addEventListener('click', renderWheel);
+    document.getElementById('reconcileEditForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const lines = document.getElementById('reconcileOptionsInput').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,10);
+      const statusEl = document.getElementById('reconcileEditStatus');
+      if(lines.length < 2){ statusEl.textContent = 'Scrie cel puțin 2 opțiuni.'; return; }
+      try{ await saveReconcileOptions(lines); renderWheel(); }
+      catch(err){ statusEl.textContent = 'Eroare: ' + err.message; }
+    });
+  }
+
+  /* ===== 5. PRIMA CRĂCIUN ACASĂ ===== */
+  async function renderHome(){
+    const stored = await loadFirstHome();
+    contentDiv.innerHTML = `
+      ${backBtn()}
+      <div class="hero-section" style="min-height:40vh;">
+        <div class="hero-bg" id="firstHomeBg" style="${stored && stored.photo ? `background-image:linear-gradient(rgba(43,31,69,0.35), rgba(43,31,69,0.35)), url('${stored.photo}'); background-size:cover; background-position:center;` : ''}"></div>
+        <div class="hero-overlay">
+          <p class="hero-emotional-text">${stored ? stored.text : 'Primul nostru Crăciun în casa asta — nu mai e distanță, e același acoperiș, aceeași bucătărie, același pat. După atâta timp separați, anul ăsta ne trezim și adormim în același loc.'}</p>
+          <button class="hero-edit-btn" id="firstHomeEditBtn">✏️ editează</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('xmasBackBtn').addEventListener('click', renderMenu);
+    document.getElementById('firstHomeEditBtn').addEventListener('click', ()=> renderHomeEdit(stored));
+  }
+  function renderHomeEdit(stored){
+    contentDiv.innerHTML = `
+      ${backBtn()}
+      <form class="puzzle-setup-form" id="firstHomeForm">
+        <textarea id="firstHomeText" rows="5" required
+          style="font-family:'Poppins', sans-serif; border:1.5px solid var(--lilac-line); border-radius:6px; padding:10px; font-size:0.9rem; background:var(--paper-dark);">${stored ? stored.text : ''}</textarea>
+        <input type="file" id="firstHomePhoto" accept="image/*">
+        <span class="empty-note">${stored && stored.photo ? 'Lasă gol ca să păstrezi poza actuală' : 'Poți adăuga o poză din casa voastră'}</span>
+        <button type="submit" class="hero-edit-btn" style="background:var(--accent); color:var(--paper); border:none; align-self:flex-start;">Salvează</button>
+        <div class="upload-status" id="firstHomeStatus"></div>
+      </form>
+    `;
+    document.getElementById('xmasBackBtn').addEventListener('click', renderMenu);
+    document.getElementById('firstHomeForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const text = document.getElementById('firstHomeText').value.trim();
+      const fileInput = document.getElementById('firstHomePhoto');
+      const statusEl = document.getElementById('firstHomeStatus');
+      if(!text) return;
+      statusEl.textContent = 'Se salvează...';
+      try{
+        const updates = { text, photo: stored ? stored.photo || '' : '' };
+        if(fileInput.files[0]) updates.photo = await uploadPhotoToImgBB(fileInput.files[0]);
+        await saveFirstHome(updates);
+        renderHome();
+      }catch(err){ statusEl.textContent = 'Eroare: ' + err.message; }
+    });
+  }
+
+  /* ===== 6. CALENDAR DE ADVENT ===== */
+  async function renderAdvent(){
+    const stored = await loadAdvent();
+    const messages = stored ? stored.messages : Array(ADVENT_DOOR_COUNT).fill('');
+    const opened = stored ? stored.opened : Array(ADVENT_DOOR_COUNT).fill(false);
+    contentDiv.innerHTML = `
+      ${backBtn()}
+      <p class="empty-note" style="text-align:center; margin-bottom:14px;">dați click pe o ușiță ca s-o deschideți</p>
+      <div class="advent-grid" id="adventGrid">
+        ${Array.from({length:ADVENT_DOOR_COUNT}).map((_,i)=>`
+          <div class="advent-door ${opened[i] ? 'opened' : ''}" data-index="${i}">${opened[i] ? '🎁' : i+1}</div>
+        `).join('')}
+      </div>
+      <div id="adventMessageArea" style="margin-top:14px;"></div>
+      <div class="puzzle-actions">
+        <button class="hero-edit-btn" id="adventEditBtn" style="background:var(--paper-dark); color:var(--ink);">✏️ editează mesajele</button>
+      </div>
+    `;
+    document.getElementById('xmasBackBtn').addEventListener('click', renderMenu);
+    document.querySelectorAll('#adventGrid .advent-door').forEach(door=>{
+      door.addEventListener('click', async ()=>{
+        const idx = Number(door.dataset.index);
+        if(!messages[idx]){
+          document.getElementById('adventMessageArea').innerHTML = '<p class="empty-note">Nu e încă scris niciun mesaj pentru ușița asta.</p>';
+          return;
+        }
+        document.getElementById('adventMessageArea').innerHTML = `<div class="xmas-message-box" style="margin:0 auto;">${messages[idx]}</div>`;
+        if(!opened[idx]){
+          opened[idx] = true;
+          door.classList.add('opened');
+          door.textContent = '🎁';
+          await saveAdvent({ messages, opened });
+        }
+      });
+    });
+    document.getElementById('adventEditBtn').addEventListener('click', ()=> renderAdventEdit(messages, opened));
+  }
+  function renderAdventEdit(messages, opened){
+    contentDiv.innerHTML = `
+      ${backBtn()}
+      <form class="puzzle-setup-form" id="adventEditForm">
+        <span class="empty-note">Scrie un mesaj pentru fiecare ușiță</span>
+        ${messages.map((m,i)=>`
+          <label style="font-size:0.78rem; color:var(--accent-deep);">Ușița ${i+1}</label>
+          <input type="text" class="advent-msg-input" data-index="${i}" value="${(m||'').replace(/"/g,'&quot;')}"
+            style="font-family:'Poppins', sans-serif; border:1.5px solid var(--lilac-line); border-radius:6px; padding:8px; background:var(--paper-dark);">
+        `).join('')}
+        <button type="submit" class="hero-edit-btn" style="background:var(--accent); color:var(--paper); border:none; align-self:flex-start;">Salvează tot</button>
+        <div class="upload-status" id="adventEditStatus"></div>
+      </form>
+    `;
+    document.getElementById('xmasBackBtn').addEventListener('click', renderMenu);
+    document.getElementById('adventEditForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const newMessages = Array.from(document.querySelectorAll('.advent-msg-input')).map(inp=>inp.value.trim());
+      const statusEl = document.getElementById('adventEditStatus');
+      statusEl.textContent = 'Se salvează...';
+      try{ await saveAdvent({ messages: newMessages, opened }); renderAdvent(); }
+      catch(err){ statusEl.textContent = 'Eroare: ' + err.message; }
+    });
+  }
+
+  /* ===== 7. CERTURILE ANULUI (CU UMOR) ===== */
+  async function renderFunny(){
+    const items = await loadFunnyArguments();
+    contentDiv.innerHTML = `
+      ${backBtn()}
+      <p class="empty-note" style="text-align:center; margin-bottom:14px;">certurile mărunte care se tot repetă — cu umor, nu cu supărare</p>
+      <div id="funnyList">
+        ${items.length ? items.map(it=>`
+          <div class="ornament-pill">
+            😄 ${it.text}
+            <button class="delete-btn" data-id="${it.id}" style="float:right;">🗑️</button>
+          </div>`).join('') : '<p class="empty-note" style="text-align:center;">Nimic adăugat încă.</p>'}
+      </div>
+      <form class="upload-photo-form" id="funnyForm" style="margin-top:16px;">
+        <input type="text" id="funnyInput" placeholder="ex: cine spală vasele" required>
+        <button type="submit">Adaugă</button>
+      </form>
+    `;
+    document.getElementById('xmasBackBtn').addEventListener('click', renderMenu);
+    document.querySelectorAll('#funnyList .delete-btn').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{ await deleteFunnyArgument(btn.dataset.id); renderFunny(); });
+    });
+    document.getElementById('funnyForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const input = document.getElementById('funnyInput');
+      if(!input.value.trim()) return;
+      await addFunnyArgument(input.value.trim());
+      input.value = '';
+      renderFunny();
+    });
+  }
+
+  /* ===== 8. SCRISORI SIGILATE ===== */
+  async function renderLetters(){
+    const letters = await loadChristmasLetters();
+    const now = new Date();
+    contentDiv.innerHTML = `
+      ${backBtn()}
+      <div id="lettersList">
+        ${letters.length ? letters.map(l=>{
+          const unlock = new Date(l.unlockDate);
+          if(now < unlock){
+            const diffDays = Math.ceil((unlock - now) / 86400000);
+            return `<div class="capsule-locked" style="background:var(--paper-dark); border-radius:8px; margin-bottom:14px;">
+              <div class="capsule-icon">🔒</div>
+              <p>Scrisoare de la ${l.author}</p>
+              <div class="capsule-date">Se deschide pe ${unlock.toLocaleDateString('ro-RO')} — ${diffDays} zile rămase</div>
+              <button class="delete-btn" data-id="${l.id}">🗑️ șterge</button>
+            </div>`;
+          }
+          return `<div class="capsule-open" style="margin-bottom:14px;">
+            💌 ${l.author}: ${l.message}
+            <button class="delete-btn" data-id="${l.id}">🗑️ șterge</button>
+          </div>`;
+        }).join('') : '<p class="empty-note" style="text-align:center;">Nicio scrisoare încă.</p>'}
+      </div>
+      <form class="puzzle-setup-form" id="letterForm" style="margin-top:20px;">
+        <span class="empty-note">Scrie o scrisoare sigilată, pentru celălalt</span>
+        <input type="text" id="letterAuthor" placeholder="Numele tău" required>
+        <textarea id="letterMessage" rows="4" placeholder="Mesajul tău" required
+          style="font-family:'Poppins', sans-serif; border:1.5px solid var(--lilac-line); border-radius:6px; padding:10px; font-size:0.9rem; background:var(--paper-dark);"></textarea>
+        <input type="date" id="letterDate" required style="padding:8px; border-radius:6px; border:1.5px solid var(--lilac-line);">
+        <button type="submit" class="hero-edit-btn" style="background:var(--accent); color:var(--paper); border:none; align-self:flex-start;">Sigilează scrisoarea</button>
+        <div class="upload-status" id="letterStatus"></div>
+      </form>
+    `;
+    document.getElementById('xmasBackBtn').addEventListener('click', renderMenu);
+    document.querySelectorAll('#lettersList .delete-btn').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        if(!confirm('Sigur vrei să ștergi scrisoarea?')) return;
+        await deleteChristmasLetter(btn.dataset.id);
+        renderLetters();
+      });
+    });
+    document.getElementById('letterForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const author = document.getElementById('letterAuthor').value.trim();
+      const message = document.getElementById('letterMessage').value.trim();
+      const unlockDate = document.getElementById('letterDate').value;
+      const statusEl = document.getElementById('letterStatus');
+      if(!author || !message || !unlockDate) return;
+      statusEl.textContent = 'Se salvează...';
+      try{ await addChristmasLetter(author, message, unlockDate); renderLetters(); }
+      catch(err){ statusEl.textContent = 'Eroare: ' + err.message; }
+    });
+  }
+
+  /* ===== 9. CE AM ÎNVĂȚAT ===== */
+  async function renderLessons(){
+    const lessons = await loadLessons();
+    contentDiv.innerHTML = `
+      ${backBtn()}
+      <p class="empty-note" style="text-align:center; margin-bottom:16px;">de ce ne-am supărat, ce am învățat, ce facem altfel data viitoare</p>
+      <div id="lessonsList">
+        ${lessons.length ? lessons.map(l=>`
+          <div class="lesson-entry">
+            <div class="lesson-label">de ce ne-am supărat</div>
+            <div class="lesson-text">${l.reason}</div>
+            <div class="lesson-label">ce am învățat</div>
+            <div class="lesson-text">${l.lesson}</div>
+            <div class="lesson-label">data viitoare</div>
+            <div class="lesson-text">${l.commitment}</div>
+            <button class="delete-btn" data-id="${l.id}">🗑️ șterge</button>
+          </div>`).join('') : '<p class="empty-note" style="text-align:center;">Niciuna scrisă încă — adaugă prima mai jos.</p>'}
+      </div>
+      <form class="puzzle-setup-form" id="lessonForm" style="margin-top:16px;">
+        <label style="font-size:0.8rem; color:var(--accent-deep);">De ce ne-am supărat</label>
+        <textarea id="lessonReason" rows="2" required style="font-family:'Poppins', sans-serif; border:1.5px solid var(--lilac-line); border-radius:6px; padding:10px; font-size:0.9rem; background:var(--paper-dark);"></textarea>
+        <label style="font-size:0.8rem; color:var(--accent-deep);">Ce am învățat din asta</label>
+        <textarea id="lessonLearned" rows="2" required style="font-family:'Poppins', sans-serif; border:1.5px solid var(--lilac-line); border-radius:6px; padding:10px; font-size:0.9rem; background:var(--paper-dark);"></textarea>
+        <label style="font-size:0.8rem; color:var(--accent-deep);">Ce facem diferit data viitoare</label>
+        <textarea id="lessonCommitment" rows="2" required style="font-family:'Poppins', sans-serif; border:1.5px solid var(--lilac-line); border-radius:6px; padding:10px; font-size:0.9rem; background:var(--paper-dark);"></textarea>
+        <button type="submit" class="hero-edit-btn" style="background:var(--accent); color:var(--paper); border:none; align-self:flex-start;">Salvează</button>
+        <div class="upload-status" id="lessonStatus"></div>
+      </form>
+    `;
+    document.getElementById('xmasBackBtn').addEventListener('click', renderMenu);
+    document.querySelectorAll('#lessonsList .delete-btn').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        if(!confirm('Sigur vrei să ștergi?')) return;
+        await deleteLesson(btn.dataset.id);
+        renderLessons();
+      });
+    });
+    document.getElementById('lessonForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const reason = document.getElementById('lessonReason').value.trim();
+      const lesson = document.getElementById('lessonLearned').value.trim();
+      const commitment = document.getElementById('lessonCommitment').value.trim();
+      const statusEl = document.getElementById('lessonStatus');
+      if(!reason || !lesson || !commitment) return;
+      statusEl.textContent = 'Se salvează...';
+      try{ await addLesson(reason, lesson, commitment); renderLessons(); }
+      catch(err){ statusEl.textContent = 'Eroare: ' + err.message; }
+    });
+  }
+
+  renderMenu();
+}
+
 function initGameById(id){
   const map = {
     countdown: initCountdown, moon: initMoon, puzzle: initPuzzle, drawing: initDrawing,
     memory: initMemory, wheel: initWheel, capsule: initCapsule, envelopes: initEnvelopes,
     streak: initStreakPage, map: initTravelMap, question: initDailyQuestion,
     mood: initMood, journal: initJournal, gallery: initDrawingGallery,
-    clock: initClock, weather: initWeather
+    clock: initClock, weather: initWeather, craciun: initChristmas
   };
   const fn = map[id];
   if(fn) fn();
