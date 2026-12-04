@@ -689,6 +689,8 @@ L.Icon.Default.mergeOptions({
 });
 const db = firebase.firestore();
 const IMGBB_KEY = "8eee43d5919b01ec061e0a6d5ae04fd4";
+const CLOUDINARY_CLOUD = "khhr7q2i";
+const CLOUDINARY_PRESET = "stefan-si-dan";
 
 /* ============ DATE — completează aici cu conținutul vostru ============ */
 
@@ -1076,23 +1078,24 @@ async function saveDrawingToGallery(url){
   await db.collection('drawings').add({ url, timestamp: Date.now() });
 }
 async function uploadDataURLToImgBB(dataURL){
-  const base64 = dataURL.split(',')[1];
   const formData = new FormData();
-  formData.append('image', base64);
-  const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_KEY}`, { method:'POST', body: formData });
+  formData.append('file', dataURL);
+  formData.append('upload_preset', CLOUDINARY_PRESET);
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`, { method:'POST', body: formData });
   const data = await res.json();
-  if(!data.success) throw new Error('upload failed');
-  return data.data.url;
+  if(!data.secure_url) throw new Error('upload failed');
+  return data.secure_url;
 }
 
 /* ============ POZE (ImgBB + Firestore) ============ */
 async function uploadPhotoToImgBB(file){
   const formData = new FormData();
-  formData.append('image', file);
-  const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_KEY}`, { method:'POST', body: formData });
+  formData.append('file', file);
+  formData.append('upload_preset', CLOUDINARY_PRESET);
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`, { method:'POST', body: formData });
   const data = await res.json();
-  if(!data.success) throw new Error('upload failed');
-  return data.data.url;
+  if(!data.secure_url) throw new Error('upload failed');
+  return data.secure_url;
 }
 async function loadMonthPhotos(monthId){
   const snapshot = await db.collection('photos').where('monthId','==',monthId).get();
